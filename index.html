@@ -18,7 +18,7 @@
 </style>
 </head>
 <body>
-<canvas id="sahne" width="1080" height="1920"></canvas>
+<canvas id="sahne" width="720" height="1280"></canvas>
 <nav>
   <button id="bastan">↻ Baştan</button>
   <button id="kodDugme">&lt;/&gt; Kodu göster</button>
@@ -33,15 +33,22 @@ const ISIMLER = ["nida", "mertcan", "emine", "melike", "meriç", "arda", "aybük
 const W = 1080, H = 1920, OFF = 280;
 const Y_TOP = 230, Y_BOT = 845, R_MAX = 330, TIERS = 8;
 const TURNS = 5, GROW_START = 1.9, GROW_TIME = 3.8, SURE = 18, BEKLE = 4;
+const COZ = 2 / 3;                    // çizim çözünürlüğü (küçüldükçe hızlanır)
 const FONT = "Menlo, Consolas, 'DejaVu Sans Mono', monospace";
 
 const canvas = document.getElementById("sahne");
 let ctx = canvas.getContext("2d");
 const anaCtx = ctx;
 // Ağaç ayrı bir katmana çizilir ve seyrek yenilenir; böylece kar ve ışık akıcı kalır
-const katman = document.createElement("canvas"); katman.width = W; katman.height = H;
-const katmanCtx = katman.getContext("2d");
-let katmanZamani = -99;
+// İki katman: biri ekranda dururken öbürü birkaç kareye yayılarak çizilir
+const yeniKatman = () => {
+  const k = document.createElement("canvas"); k.width = W * COZ; k.height = H * COZ;
+  k.getContext("2d").setTransform(COZ, 0, 0, COZ, 0, 0);
+  return k;
+};
+let onKatman = yeniKatman(), arkaKatman = yeniKatman();
+let is = null, sonZaman = -99;
+anaCtx.setTransform(COZ, 0, 0, COZ, 0, 0);
 const TAU = Math.PI * 2;
 let olcek = 1;                       // uzaklaşma katsayısı
 
@@ -72,7 +79,7 @@ const rgb = (r, g, b) => `rgb(${r | 0},${g | 0},${b | 0})`;
 // Her karakter + renk bir kez çizilip saklanır; sonra hızlıca kopyalanır
 const damgalar = new Map();
 function damga(x, y, harf, r, g, b, boy = 12) {
-  r = sinirla(r, 0, 255) & 0xF0; g = sinirla(g, 0, 255) & 0xF0; b = sinirla(b, 0, 255) & 0xF0;
+  r = sinirla(r, 0, 255) & 0xE0; g = sinirla(g, 0, 255) & 0xE0; b = sinirla(b, 0, 255) & 0xE0;
   if (!(r || g || b)) return;
   const anahtar = harf + boy + "," + r + "," + g + "," + b;
   let d = damgalar.get(anahtar);
@@ -82,7 +89,7 @@ function damga(x, y, harf, r, g, b, boy = 12) {
     const c = d.getContext("2d");
     c.font = `bold ${boy}px ${FONT}`;
     c.textAlign = "center"; c.textBaseline = "middle";
-    c.fillStyle = rgb(r + 8, g + 8, b + 8);
+    c.fillStyle = rgb(r + 16, g + 16, b + 16);
     c.fillText(harf, d.width / 2, d.height / 2);
     damgalar.set(anahtar, d);
   }
@@ -101,12 +108,12 @@ function sahneKur() {
   const normal = () => Math.sqrt(-2 * Math.log(1 - R())) * Math.cos(TAU * R());
   const sec = s => s[(R() * s.length) | 0];
   const nokta = [];
-  const ekle = (x, y, z, renk, harfler, dogum, tw = 0, boy = 12) =>
+  const ekle = (x, y, z, renk, harfler, dogum, tw = 0, boy = 15) =>
     nokta.push({ x, y, z, r: renk[0], g: renk[1], b: renk[2], harf: sec(harfler), dogum, tw, boy });
 
   // dallar: her katın ucu sık ve kırağılı
   const tonlar = [[22, 74, 46], [34, 104, 62], [62, 138, 86], [112, 172, 124]];
-  for (let i = 0; i < 8000; i++) {
+  for (let i = 0; i < 3800; i++) {
     const kat = Math.floor(R() ** 0.65 * TIERS);
     const frac = 1 - R() ** 1.7 * 0.75 - R() * 0.1;
     const u = (kat + frac) / TIERS, a = R() * TAU, derin = 1 - R() ** 2.4 * 0.65;
@@ -120,12 +127,12 @@ function sahneKur() {
   // altın ve kırmızı şeritler
   for (const [renk, harfler, tur, faz, bas] of [
     [[245, 200, 66], "goldwarmglow", 7, 0, 8.6], [[222, 36, 46], "merryjoy", 6, 2.6, 8.9]]) {
-    for (let i = 0; i < 1100; i++) {
-      const t = i / 1099, a = t * tur * TAU + faz, u = 0.07 + 0.87 * t;
+    for (let i = 0; i < 650; i++) {
+      const t = i / 649, a = t * tur * TAU + faz, u = 0.07 + 0.87 * t;
       const r = R_MAX * (0.07 + 0.93 * u ** 0.92) * 1.04 + normal() * 2;
       const k = 0.75 + R() * 0.4;
       ekle(r * Math.cos(a), Y_TOP + u * (Y_BOT - Y_TOP) + (R() - 0.5) * 13, r * Math.sin(a),
-           renk.map(v => v * k), harfler, bas + t * 2.2, 0.2, R() < 0.25 ? 15 : 12);
+           renk.map(v => v * k), harfler, bas + t * 2.2, 0.2, R() < 0.25 ? 18 : 15);
     }
   }
   // süs topları
@@ -133,7 +140,7 @@ function sahneKur() {
   for (let i = 0; i < 17; i++) {
     const u = 0.2 + 0.72 * i / 16, a = Math.PI * (0.18 + 0.64 * ((i * 0.618 + 0.1) % 1));
     const r = koniYaricapi(u, 0.9) * 1.04, cap = 13 + 7 * u;
-    for (let j = 0; j < 75; j++) {
+    for (let j = 0; j < 32; j++) {
       let dx = normal(), dy = normal(), dz = normal();
       const boyu = Math.hypot(dx, dy, dz) || 1; dx /= boyu; dy /= boyu; dz /= boyu;
       const isik = sinirla(0.75 + 0.7 * (-dy * 0.6 - dx * 0.4), 0.3, 1.6);
@@ -143,7 +150,7 @@ function sahneKur() {
   }
   // kar örtüsü
   const karRenk = [[176, 186, 228], [150, 140, 200], [240, 242, 250]];
-  for (let i = 0; i < 3800; i++) {
+  for (let i = 0; i < 1400; i++) {
     const rr = Math.sqrt(R()) * 440, a = R() * TAU, k = 0.55 + R() * 0.45;
     ekle(rr * Math.cos(a), Y_BOT + 62 + normal() * 7 - 30 * Math.exp(-((rr / 190) ** 2)), rr * Math.sin(a),
          karRenk[(R() * 3) | 0].map(v => v * k), "*.+:", 5.7 + rr / 410 * 0.7, 0.2);
@@ -151,15 +158,15 @@ function sahneKur() {
   nokta.sort((a, b) => a.z - b.z);             // ağaç sabit: arkadan öne bir kez sırala
 
   const kelimeler = [];                        // ağacın üzerindeki kelimeler
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 40; i++) {
     const u = 0.12 + 0.85 * R(), a = R() * TAU, r = koniYaricapi(u) * 1.08;
     kelimeler.push({ k: ["glow", "gold", "merry", "warm"][i % 4], r, a, y: Y_TOP + u * (Y_BOT - Y_TOP) });
   }
-  const kar = Array.from({ length: 850 }, () => ({
+  const kar = Array.from({ length: 350 }, () => ({
     x: R() * W, y: R() * H, v: 12 + R() * 43, faz: R() * 6.28,
     s: R() < 0.5 ? 1 : R() < 0.76 ? 2 : 3, a: 0.25 + R() * 0.65 }));
   const sozler = ["gold", "wish", "snow", "joy", "merry", "star", "light", "glow"];
-  const ucusan = Array.from({ length: 95 }, () => ({
+  const ucusan = Array.from({ length: 50 }, () => ({
     k: sec(sozler), x: R() * W, y: R() * H, v: 6 + R() * 16, faz: R() * 6.28 }));
 
   // yıldız: beş köşeli çokgenin içine serpilmiş noktalar
@@ -172,7 +179,7 @@ function sahneKur() {
     return (y1 > y) !== (y2 > y) && x < (x2 - x1) * (y - y1) / (y2 - y1) + x1 ? !ic : ic;
   }, false);
   const yildiz = [];
-  while (yildiz.length < 1300) {
+  while (yildiz.length < 600) {
     const x = R() * 136 - 68, y = R() * 136 - 68;
     if (icinde(x, y)) yildiz.push({ x, y, faz: R() * 6.28 });
   }
@@ -236,16 +243,16 @@ function hediyeler(t) {
 function isikKuyrugu(t) {
   const f = (t - GROW_START) / GROW_TIME;
   if (f <= 0) return;
-  for (let k = 0; k < 620; k++) {
-    const u = f - k * 0.0003;
+  for (let k = 0; k < 210; k++) {
+    const u = f - k * 0.0009;
     if (u <= 0.01 || u > 1) continue;
     const a = u * TURNS * TAU;
-    const soluk = (1 - k / 620) ** 0.7 * (Math.sin(a) < 0 ? 0.3 : 1);
+    const soluk = (1 - k / 210) ** 0.7 * (Math.sin(a) < 0 ? 0.3 : 1);
     if (soluk <= 0.3) continue;
     const r = R_MAX * (0.06 + 0.94 * u ** 0.92) * 1.2 + 24;
-    const [X, Y] = izdusum(r * Math.cos(a), Y_TOP + u * (Y_BOT - Y_TOP) + 7 * Math.sin(k * 1.7) * (1 - k / 700),
+    const [X, Y] = izdusum(r * Math.cos(a), Y_TOP + u * (Y_BOT - Y_TOP) + 7 * Math.sin(k * 5.1) * (1 - k / 236),
                            r * Math.sin(a));
-    damga(X, Y, "*+o."[k % 4], 255 * soluk, 226 * soluk, 130 * soluk, k < 260 ? 15 : 12);
+    damga(X, Y, "*+o."[k % 4], 255 * soluk, 226 * soluk, 130 * soluk, k < 90 ? 18 : 15);
   }
 }
 
@@ -265,9 +272,10 @@ function yildiz(t) {
 }
 
 // ışıma: sahneyi küçültüp büyüterek yumuşatır ve üzerine ekler
-const kucuk = document.createElement("canvas"); kucuk.width = W / 8; kucuk.height = H / 8;
+const kucuk = document.createElement("canvas"); kucuk.width = 90; kucuk.height = 160;
 function isima() {
   const c = kucuk.getContext("2d");
+  c.clearRect(0, 0, kucuk.width, kucuk.height);
   c.drawImage(canvas, 0, 0, kucuk.width, kucuk.height);
   ctx.globalCompositeOperation = "lighter";
   ctx.globalAlpha = 0.35;
@@ -289,8 +297,8 @@ function ciz(t) {
     ctx.fillRect(k.x + 14 * Math.sin(t * 0.8 + k.faz), (k.y + k.v * t) % H, k.s, k.s);
   }
 
-  if (Math.abs(t - katmanZamani) >= 0.1) agacKatmani(t);
-  ctx.drawImage(katman, 0, 0);
+  agaciGuncelle(t);
+  ctx.drawImage(onKatman, 0, 0, W, H);
   isikKuyrugu(t);
   yildiz(t);
   isima();
@@ -298,12 +306,34 @@ function ciz(t) {
   kelimeleriCiz(t);
 }
 
-function agacKatmani(t) {
-  katmanZamani = t;
-  ctx = katmanCtx;
+// Her karede en fazla birkaç milisaniye ağaç çizilir; bitince katmanlar yer değiştirir
+function agaciGuncelle(t) {
+  if (t < sonZaman) {                                        // başa sarıldı
+    is = null;
+    onKatman.getContext("2d").clearRect(0, 0, W, H);
+  }
+  sonZaman = t;
+  if (!is) is = agacKatmani(t);
+  const bitis = performance.now() + 7;
+  ctx = arkaKatman.getContext("2d");
+  const simdikiOlcek = olcek;
+  let durum;
+  do durum = is.next(); while (!durum.done && performance.now() < bitis);
+  olcek = simdikiOlcek;
+  ctx = anaCtx;
+  if (durum.done) {
+    [onKatman, arkaKatman] = [arkaKatman, onKatman];
+    is = null;
+  }
+}
+
+function* agacKatmani(t) {
+  const z = olcek;
   ctx.clearRect(0, 0, W, H);
   const dalga = Y_TOP + (t - 11.6) / 1.6 * (Y_BOT - Y_TOP);  // 12. saniyedeki ışık dalgası
+  let sayac = 0;
   for (const p of S.nokta) {                                 // ağaç, toplar, zemin
+    if (++sayac % 500 === 0) { yield; ctx = arkaKatman.getContext("2d"); olcek = z; }
     const yas = t - p.dogum;
     if (yas <= 0) continue;
     const golge = 0.6 + 0.4 * sinirla((p.z + R_MAX) / (2 * R_MAX), 0, 1);
@@ -317,7 +347,6 @@ function agacKatmani(t) {
   }
 
   hediyeler(t);
-  ctx = anaCtx;
 }
 
 function kelimeleriCiz(t) {
