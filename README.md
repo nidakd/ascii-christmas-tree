@@ -1,5 +1,7 @@
 # ASCII Christmas Tree 🎄
 
+**İzle:** https://nidakd.github.io/ascii-christmas-tree/
+
 Python ile ASCII karakterlerden oluşan, dikey (1080x1920) yılbaşı ağacı animasyonu.
 
 - Ağaç, etrafında dönen bir ışıkla yukarıdan aşağıya oluşur
