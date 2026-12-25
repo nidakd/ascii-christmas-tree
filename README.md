@@ -36,7 +36,3 @@ python3 yilbasi_agaci.py --kare 13
 `yilbasi_agaci.py` içinde `IMZA`, `YAZI`, `YIL`, `SURE` ve `ISIMLER` değerlerini değiştirebilirsin.
 
 Yazı tipi olarak macOS'taki Menlo kullanılır; başka sistemlerde görünüm farklı olabilir.
-
-## İlham
-
-Görsel fikir [kinet.dev'in bu paylaşımından](https://www.instagram.com/p/DhQSlh1K5HH/) alınmıştır. Kod sıfırdan yazılmıştır.
